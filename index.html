@@ -744,6 +744,32 @@ void initialize();
 <script>window.onload=function(){var d=document.createElement("div");d.id="appLoadFinished";document.body.appendChild(d);};</script>
 <script>window.onload=function(){var d=document.createElement("div");d.id="appLoadFinished";document.body.appendChild(d);};</script>
 <script>window.onload=function(){var d=document.createElement("div");d.id="appLoadFinished";document.body.appendChild(d);};</script>
+<!-- Crystal Return - iPhone Install Popup - START -->
+<div id="ios-install" style="display:none; position:fixed; bottom:15px; left:15px; right:15px; background:#000000; color:#ffffff; padding:16px; border-radius:14px; z-index:9999; font-family:Arial, sans-serif; font-size:14px; line-height:1.4; box-shadow:0 4px 20px rgba(0,0,0,0.35);">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+    <div>
+      <div style="font-weight:bold; font-size:15px;">📱 Add Crystal Return to Home Screen</div>
+      <div style="margin-top:6px; color:#dddddd; font-size:13px;">Get the full app experience on your iPhone, just like Android users.</div>
+      <div style="margin-top:8px; color:#ffffff; font-size:13px;">Tap <b>Share ⬆️</b> below → Tap <b>Add to Home Screen</b> → Tap <b>Add</b></div>
+    </div>
+    <button onclick="document.getElementById('ios-install').style.display='none'; localStorage.setItem('crystal-ios-dismissed','1');" style="background:#ffffff; color:#000000; border:none; padding:6px 11px; border-radius:8px; font-weight:bold; font-size:14px; cursor:pointer; flex-shrink:0;">X</button>
+  </div>
+</div>
+<script>
+  (function() {
+    var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var isSafari = /safari/i.test(navigator.userAgent) && !/chrome|crios|fxios/i.test(navigator.userAgent);
+    var isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    var dismissed = localStorage.getItem('crystal-ios-dismissed');
+    if (isIos && isSafari && !isStandalone && !dismissed) {
+      setTimeout(function() {
+        var el = document.getElementById('ios-install');
+        if (el) el.style.display = 'block';
+      }, 3000);
+    }
+  })();
+</script>
+<!-- Crystal Return - iPhone Install Popup - END -->
 </body>
 
 
