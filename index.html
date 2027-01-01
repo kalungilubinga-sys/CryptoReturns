@@ -483,30 +483,7 @@ function updateCreditPreview(){const preview=$('credit-preview'),f=preview?.clos
  preview.innerHTML=`<p class="text-xs font-semibold mb-4 ${ready?'text-emerald-300':'text-amber-200'}">${summary?`${summary.count} distinct active approved members in this category · Minimum 6`:'Select an eligible queue head'}</p><dl class="grid grid-cols-2 gap-4 text-xs">${[['Capital',t.capital],['Company bonus (100%)',t.bonus],['Withdrawal balance',t.total],['Full withdrawal fee (10%)',t.fee]].map(([title,amount])=>`<div><dt class="text-muted">${title}</dt><dd class="font-bold mt-2">${money(amount)}</dd></div>`).join('')}<div class="col-span-2 border-t border-line pt-3"><dt class="text-muted">Net payment on full withdrawal</dt><dd class="font-bold text-gold mt-2">${money(t.net)}</dd></div></dl><p class="text-xs text-muted mt-4 leading-relaxed">The full ${money(t.total)} must be covered by verified company treasury funds. Successful crediting makes this category membership INACTIVE and removes it from the queue, while preserving the balance for withdrawal. The next member moves to first position; the system recounts and stops at 5 or fewer distinct eligible members. Manual confirmation cannot bypass these checks.</p>`;} 
 const shareLink=()=>`${location.origin}${location.pathname}?share=${encodeURIComponent(user.id)}`;
 
-// --- NEW sharePage ONLY - Referral Monitor + Referral Only Payment ---
-function sharePage(){
-  if(!data._refLoaded && !data._refLoading){
-    data._refLoading = true;
-    sb.from('referral_earnings').select('amount,invitee_id,status').eq('referrer_id', user.id)
-    .then(({data:rows,error})=>{
-      data._refLoading = false;
-      data._refLoaded = true;
-      if(error){ console.error('referral_earnings',error); return; }
-      rows = rows || [];
-      const earned = rows.reduce((s,r)=>s+(Number(r.amount)||0),0);
-      data.referralStats = {
-        balance: earned,
-        invited: data.friends?.length || 0,
-        deposited: rows.length,
-        earned: earned
-      };
-      const paidIds = new Set(rows.map(r=>r.invitee_id));
-      (data.friends||[]).forEach(f=>{
-        if(paidIds.has(f.id)){ f.has_deposited = true; f.reward_paid = true; }
-      });
-      if(typeof render==='function') render();
-    });
-  }
+
   const stats = data.referralStats || { balance: 0, invited: data.friends?.length||0, deposited: 0, earned: 0 };
   const pay = data.referralPayment || { method: '', full_name: '', phone: '', crypto_address: '' };
   const isPhone = pay.method === 'phone';
