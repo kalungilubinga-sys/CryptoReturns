@@ -483,46 +483,7 @@ function updateCreditPreview(){const preview=$('credit-preview'),f=preview?.clos
  preview.innerHTML=`<p class="text-xs font-semibold mb-4 ${ready?'text-emerald-300':'text-amber-200'}">${summary?`${summary.count} distinct active approved members in this category · Minimum 6`:'Select an eligible queue head'}</p><dl class="grid grid-cols-2 gap-4 text-xs">${[['Capital',t.capital],['Company bonus (100%)',t.bonus],['Withdrawal balance',t.total],['Full withdrawal fee (10%)',t.fee]].map(([title,amount])=>`<div><dt class="text-muted">${title}</dt><dd class="font-bold mt-2">${money(amount)}</dd></div>`).join('')}<div class="col-span-2 border-t border-line pt-3"><dt class="text-muted">Net payment on full withdrawal</dt><dd class="font-bold text-gold mt-2">${money(t.net)}</dd></div></dl><p class="text-xs text-muted mt-4 leading-relaxed">The full ${money(t.total)} must be covered by verified company treasury funds. Successful crediting makes this category membership INACTIVE and removes it from the queue, while preserving the balance for withdrawal. The next member moves to first position; the system recounts and stops at 5 or fewer distinct eligible members. Manual confirmation cannot bypass these checks.</p>`;} 
 const shareLink=()=>`${location.origin}${location.pathname}?share=${encodeURIComponent(user.id)}`;
 
-// --- NEW sharePage ONLY - Referral Monitor + Referral Only Payment ---
-function sharePage(){
-  if(!data._refLoaded && !data._refLoading){
-    data._refLoading = true;
-    sb.from('referral_earnings').select('amount,invitee_id,status').eq('referrer_id', user.id)
-    .then(({data:rows,error})=>{
-      data._refLoading = false;
-      data._refLoaded = true;
-      if(error){ console.error('referral_earnings',error); return; }
-      rows = rows || [];
-      const earned = rows.reduce((s,r)=>s+(Number(r.amount)||0),0);
-      data.referralStats = {
-        balance: earned,
-        invited: data.friends?.length || 0,
-        deposited: rows.length,
-        earned: earned
-      };
-      const paidIds = new Set(rows.map(r=>r.invitee_id));
-      (data.friends||[]).forEach(f=>{
-        if(paidIds.has(f.id)){ f.has_deposited = true; f.reward_paid = true; }
-      });
-      if(typeof render==='function') render();
-    });
-  }
-  const stats = data.referralStats || { balance: 0, invited: data.friends?.length||0, deposited: 0, earned: 0 };
-  const pay = data.referralPayment || { method: '', full_name: '', phone: '', crypto_address: '' };
-  const isPhone = pay.method === 'phone';
-  const isCrypto = pay.method === 'crypto';
 
-  return heading('Share with a Friend','Invite someone using your personal share link. Earn $2 per referral.')
-    + `<section class="${card} p-6 max-w-3xl"><span class="text-2xl text-gold">${ico('share-nodes')}</span><h2 class="font-display text-2xl font-bold mt-5">Earn $2 for Every Friend You Invite.</h2><p class="text-sm text-muted mt-4">Good things are better shared. Copy your link and invite a friend. When your friend deposits and admin approves, you earn <b class="text-gold">$2</b> in Referral Earnings. One friend = $2 once.</p>${field('Your share link','share','text',shareLink(),'readonly')}<div class="flex flex-wrap gap-3 mt-5">${btn('share-copy','Copy link','',primary)}${btn('share-native','Share with a Friend')}<a href="#referral-payment-box" class="text-sm font-semibold text-gold underline self-center">Set Payment Details ↓</a></div></section>`
-    + `<section id="referral-payment-box" class="${card} p-6 mt-6 max-w-3xl"><h2 class="font-display text-lg font-bold">Referral Payment Details</h2><p class="text-xs text-muted mt-1">Referral only. This does NOT change your normal withdrawal details.</p><p class="text-sm font-semibold mt-5">How do you want to be paid for Referral? Choose one:</p><div class="flex flex-wrap gap-3 mt-3"><label class="flex items-center gap-2 text-sm"><input type="radio" name="referral_method" value="phone" ${isPhone?'checked':''}> Phone / Mobile Money</label><label class="flex items-center gap-2 text-sm"><input type="radio" name="referral_method" value="crypto" ${isCrypto?'checked':''}> Crypto - USDT TRC20</label></div>${form('referral-payment', field('Full Name (as registered)','referral_full_name','text', pay.full_name || '', 'required') + `<div data-pay-phone style="${isPhone?'':'display:none'}">${field('Phone Number (with country code)','referral_phone','tel', pay.phone || '', 'placeholder="+254 712 345 678"')}<p class="text-xs text-muted -mt-2 mb-3">Example only: Kenya +254. All countries accepted - use your own country code. Always start with +</p></div>` + `<div data-pay-crypto style="${isCrypto?'':'display:none'}">${field('USDT Address - TRC20','referral_crypto','text', pay.crypto_address || '', 'placeholder="T..."')}</div>`, 'Save Referral Payment Details', '', 'referral-payment')}<p class="text-xs text-muted mt-3">You can only use one method for referral. Change it anytime before a referral withdrawal is pending.</p></section>`
-    + `<section class="${card} p-6 mt-6 max-w-3xl"><h2 class="font-display text-lg font-bold">Referral Earnings</h2><p class="text-xs text-muted mt-1">Referral only. Separate from your main balance.</p><p class="font-display text-3xl font-bold text-gold mt-4">${money(stats.balance)}</p><div class="flex flex-wrap gap-4 mt-4 text-sm"><span>Invited: <b>${stats.invited}</b></span><span>Deposited: <b>${stats.deposited}</b></span><span>Earned: <b>${money(stats.earned)}</b></span></div><div class="flex flex-wrap gap-3 mt-5">${btn('referral-withdraw','Withdraw Referral', '', primary)}</div><p class="text-xs text-muted mt-3">You earn $2 once per friend, only after admin approves their first deposit.</p></section>`
-    + `<section class="${card} p-6 mt-6 max-w-3xl"><h2 class="font-display text-lg font-bold">Your Invited Friends (${data.friends?.length || 0})</h2><p class="text-xs text-muted mt-1">Scroll inside this box. Payment area stays at top.</p><div class="max-h-[320px] overflow-y-auto pr-2 mt-2">${data.shareError?'<p class="text-sm text-amber-200 mt-4">Invitation records are unavailable. Your share link remains available.</p>':data.friends.map(f=>{
-      const deposited = !!f.has_deposited;
-      const paid = !!f.reward_paid;
-      const statusText = paid ? 'Deposited - Approved' : deposited ? 'Deposited - Waiting for approval' : 'Joined - No deposit yet';
-      return `<div class="border-t border-line pt-4 mt-4 flex flex-wrap justify-between gap-3"><div><p class="text-sm font-semibold">${esc(f.full_name)}</p><p class="text-xs text-muted mt-1">Joined ${esc(when(f.joined_at))} · ${statusText}</p></div><div class="text-right"><p class="text-sm font-bold ${paid ? 'text-emerald-300' : 'text-muted'}">${paid ? '+$2.00 Paid' : '$0'}</p></div></div>`;
-    }).join('') || empty('No invitation records yet.')}</div></section>`;
-}
 
 // Radio show/hide for referral payment - add once in main file
 document.addEventListener('change', (e)=>{
